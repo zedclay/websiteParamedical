@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: institut_backend
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+      - ./backend/storage:/var/www/html/storage
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - DB_CONNECTION=mysql
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=institut_db
+      - DB_USERNAME=institut_user
+      - DB_PASSWORD=institut_password
+    depends_on:
+      - db
+    networks:
+      - institut_network
+
+  db:
+    image: mysql:8.0
+    container_name: institut_db
+    restart: unless-stopped
+    environment:
+      - MYSQL_DATABASE=institut_db
+      - MYSQL_USER=institut_user
+      - MYSQL_PASSWORD=institut_password
+      - MYSQL_ROOT_PASSWORD=root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - institut_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: institut_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
+    depends_on:
+      - backend
+    networks:
+      - institut_network
+
+volumes:
+  db_data:
+
+networks:
+  institut_network:
+    driver: bridge
+
