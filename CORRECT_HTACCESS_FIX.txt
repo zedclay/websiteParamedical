@@ -1,0 +1,35 @@
+# The Problem
+Routes show: `api/public/announcements` (Laravel expects this)
+Current .htaccess strips `/api/` when routing
+Need to preserve `/api/` prefix when passing to Laravel
+
+# The Fix - Update .htaccess to preserve /api/ prefix
+cd ~/domains/infspsb.com/public_html
+
+cat > .htaccess << 'HTEOF'
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Route /api/* requests to Laravel (preserve /api/ prefix in path)
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^api/(.*)$ api/public/index.php/api/$1 [L,QSA]
+
+    # Handle React Router (Frontend)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteRule . /index.html [L]
+</IfModule>
+HTEOF
+
+# Test
+curl https://infspsb.com/api/public/announcements
+
+# This should now work because:
+# URL: /api/public/announcements
+# Rewrites to: api/public/index.php/api/public/announcements
+# Laravel receives: /api/public/announcements ✅
+

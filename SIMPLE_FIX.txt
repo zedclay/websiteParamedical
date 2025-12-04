@@ -1,0 +1,78 @@
+# SIMPLE FIX - Remove apiPrefix from Laravel
+
+# Step 1: Fix bootstrap/app.php on the server
+# You can do this via File Manager or SSH
+
+# Via SSH, run this:
+cd ~/domains/infspsb.com/public_html/api
+
+# Edit bootstrap/app.php and remove line 13: apiPrefix: 'api',
+# Or comment it out: // apiPrefix: 'api',
+
+# The simplest way is to use nano:
+nano bootstrap/app.php
+# Then remove or comment out line 13: apiPrefix: 'api',
+# Save and exit (Ctrl+X, then Y, then Enter)
+
+# OR use this command to create the fixed file:
+cat > bootstrap/app.php << 'PHPEOF'
+<?php
+
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'student' => \App\Http\Middleware\EnsureUserIsStudent::class,
+        ]);
+
+        // Enable CORS for API routes
+        $middleware->api(prepend: [
+            \Illuminate\Http\Middleware\HandleCors::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Handle authentication exceptions for API routes
+        $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, \Illuminate\Http\Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'UNAUTHENTICATED',
+                        'message' => 'Unauthenticated. Please log in.',
+                    ],
+                ], 401);
+            }
+        });
+
+        // Handle route not found exceptions
+        $exceptions->render(function (\Symfony\Component\Routing\Exception\RouteNotFoundException $e, \Illuminate\Http\Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'ROUTE_NOT_FOUND',
+                        'message' => 'Route not found.',
+                    ],
+                ], 404);
+            }
+        });
+    })->create();
+PHPEOF
+
+# Step 2: Clear cache
+php artisan config:clear
+php artisan route:clear
+
+# Step 3: Test
+curl https://infspsb.com/api/public/announcements
+

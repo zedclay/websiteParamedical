@@ -1,0 +1,39 @@
+# Quick Fix - Check and Fix Routing
+
+# Step 1: Check if apiPrefix was actually removed
+cd ~/domains/infspsb.com/public_html/api
+cat bootstrap/app.php | grep -A1 -B1 "apiPrefix"
+
+# Step 2: Check current routes
+php artisan route:list | grep announcements
+
+# Since routes show "api/public/announcements", Laravel expects that path.
+# The .htaccess needs to pass the FULL path including /api/
+
+# Step 3: Fix .htaccess to pass full path
+cd ~/domains/infspsb.com/public_html
+
+cat > .htaccess << 'HTEOF'
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Route /api/* requests to Laravel (pass full /api/ path)
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^api/(.*)$ api/public/index.php/api/$1 [L,QSA]
+
+    # Handle React Router (Frontend)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteRule . /index.html [L]
+</IfModule>
+HTEOF
+
+# Step 4: Test
+curl https://infspsb.com/api/public/announcements
+
+# If still doesn't work, we need to remove apiPrefix properly
+

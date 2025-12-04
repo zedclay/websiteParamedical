@@ -1,0 +1,32 @@
+# SIMPLE FIX - The API works, just need to fix URL routing
+
+# The working URL shows Laravel expects: /api/public/announcements
+# So we need .htaccess to pass the full path to Laravel
+
+# Step 1: Fix .htaccess to pass full path (not strip /api)
+cd ~/domains/infspsb.com/public_html
+
+cat > .htaccess << 'HTEOF'
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Route /api/* requests to Laravel (pass full path including /api/)
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^api/(.*)$ api/public/index.php/api/$1 [L,QSA]
+
+    # Handle React Router (Frontend)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteRule . /index.html [L]
+</IfModule>
+HTEOF
+
+# Step 2: Test
+curl https://infspsb.com/api/public/announcements
+
+# Should now return JSON!
+

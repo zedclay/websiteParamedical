@@ -1,0 +1,99 @@
+# COMPLETE FIX - Remove apiPrefix properly and fix routing
+
+# Step 1: Check current bootstrap file
+cd ~/domains/infspsb.com/public_html/api
+cat bootstrap/app.php | grep "apiPrefix"
+
+# Step 2: Create fixed bootstrap/app.php WITHOUT apiPrefix line
+cd ~/domains/infspsb.com/public_html/api
+
+cat > bootstrap/app.php << 'PHPEOF'
+<?php
+
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'student' => \App\Http\Middleware\EnsureUserIsStudent::class,
+        ]);
+
+        // Enable CORS for API routes
+        $middleware->api(prepend: [
+            \Illuminate\Http\Middleware\HandleCors::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Handle authentication exceptions for API routes
+        $exceptions->render(function (\Illuminate\Auth\AuthenticationException $e, \Illuminate\Http\Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'UNAUTHENTICATED',
+                        'message' => 'Unauthenticated. Please log in.',
+                    ],
+                ], 401);
+            }
+        });
+
+        // Handle route not found exceptions
+        $exceptions->render(function (\Symfony\Component\Routing\Exception\RouteNotFoundException $e, \Illuminate\Http\Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'ROUTE_NOT_FOUND',
+                        'message' => 'Route not found.',
+                    ],
+                ], 404);
+            }
+        });
+    })->create();
+PHPEOF
+
+# Step 3: Fix .htaccess (routes /api/* to Laravel, passing path correctly)
+cd ~/domains/infspsb.com/public_html
+
+cat > .htaccess << 'HTEOF'
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Route /api/* requests to Laravel
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^api/(.*)$ api/public/index.php/$1 [L,QSA]
+
+    # Handle React Router (Frontend)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteRule . /index.html [L]
+</IfModule>
+HTEOF
+
+# Step 4: Clear all caches
+cd ~/domains/infspsb.com/public_html/api
+php artisan config:clear
+php artisan route:clear
+php artisan cache:clear
+
+# Step 5: Check routes (should now show "public/announcements" not "api/public/announcements")
+php artisan route:list | grep announcements
+
+# Step 6: Test the API
+curl https://infspsb.com/api/public/announcements
+
+# Should return JSON now!
+

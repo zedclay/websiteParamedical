@@ -1,0 +1,44 @@
+# EXACT COMMANDS TO RUN ON HOSTINGER SERVER
+# You're already in: ~/domains/infspsb.com/public_html/api
+
+# Step 1: Check migration order
+ls -1 database/migrations/ | grep -E "notes|downloads" | sort
+
+# Step 2: Backup and fix the downloads_log migration
+cp database/migrations/2025_12_04_102104_create_downloads_log_table.php database/migrations/2025_12_04_102104_create_downloads_log_table.php.backup
+
+cat > database/migrations/2025_12_04_102104_create_downloads_log_table.php << 'MIGEOF'
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('downloads_log', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('note_id');
+            $table->foreignId('student_id')->constrained('users')->onDelete('cascade');
+            $table->timestamp('downloaded_at')->useCurrent();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('downloads_log');
+    }
+};
+MIGEOF
+
+# Step 3: Run migrations again
+php artisan migrate:fresh --force
+
+# Step 4: Seed database
+php artisan db:seed --force
+

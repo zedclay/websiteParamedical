@@ -1,0 +1,56 @@
+# IMMEDIATE FIX - Copy and paste these commands on Hostinger server
+
+# Step 1: Fix the main .htaccess to route /api/* to Laravel
+cd ~/domains/infspsb.com/public_html
+
+cat > .htaccess << 'HTEOF'
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Route /api/* requests to Laravel
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteRule ^api/(.*)$ api/public/index.php/$1 [L,QSA]
+
+    # Handle React Router (Frontend)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteRule . /index.html [L]
+</IfModule>
+HTEOF
+
+# Step 2: Verify Laravel's .htaccess exists
+cd ~/domains/infspsb.com/public_html/api/public
+
+cat > .htaccess << 'HTEOF'
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Redirect Trailing Slashes...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+HTEOF
+
+# Step 3: Test the API
+curl https://infspsb.com/api/public/announcements
+
+# If still 404, check Laravel routes:
+cd ~/domains/infspsb.com/public_html/api
+php artisan route:list | grep public
+

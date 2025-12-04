@@ -1,0 +1,30 @@
+# Diagnostic Commands - Run These to Debug
+
+# Step 1: Check Laravel Logs
+cd ~/domains/infspsb.com/public_html/api
+tail -50 storage/logs/laravel.log
+
+# Step 2: Test Laravel Health Check Route
+curl "https://infspsb.com/api/public/index.php/up"
+
+# Step 3: Check if .htaccess is being read
+cd ~/domains/infspsb.com/public_html
+ls -la .htaccess
+cat .htaccess
+
+# Step 4: Clear ALL Laravel caches
+cd ~/domains/infspsb.com/public_html/api
+php artisan optimize:clear
+
+# Step 5: Check routes again
+php artisan route:list | grep -E "announcements|up"
+
+# Step 6: Test the working URL format again
+curl "https://infspsb.com/api/public/index.php/api/public/announcements"
+
+# Step 7: Try accessing with REQUEST_URI debug
+# Let's see what path Laravel actually receives
+
+# Step 8: Check bootstrap/app.php one more time
+cat bootstrap/app.php | grep -A5 -B5 "withRouting"
+

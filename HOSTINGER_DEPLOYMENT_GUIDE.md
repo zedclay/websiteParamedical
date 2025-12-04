@@ -1,61 +1,79 @@
 # 🚀 Hostinger Deployment Guide - Step by Step
 
-Complete guide to deploy your React + Laravel application to Hostinger hosting.
-
 ## 📋 Prerequisites
+- ✅ Project files uploaded to Hostinger File Manager
+- ✅ Hostinger hosting account with PHP 8.1+ support
+- ✅ MySQL database created in Hostinger
+- ✅ Domain name configured
+- ✅ SSH access enabled (recommended) or Terminal access
 
-- Hostinger hosting account (VPS or Shared Hosting with PHP support)
-- FTP/SFTP access or File Manager access
-- SSH access (recommended for VPS)
-- Domain name configured
-- Basic knowledge of command line
-
----
-
-## 🔍 Step 1: Check Hostinger Requirements
-
-### Verify Your Hosting Plan Supports:
-- ✅ PHP 8.2 or higher
-- ✅ MySQL/MariaDB database
-- ✅ Composer support
-- ✅ Node.js (for building frontend) - Check if available
-- ✅ SSH access (preferred) or FTP/SFTP
-
-### Check PHP Version:
-1. Log into Hostinger hPanel
-2. Go to **Advanced** → **PHP Configuration**
-3. Select PHP 8.2 or higher
-4. Note your PHP version
+## ⚠️ Important Notes
+- Hostinger shared hosting has limitations
+- You may need **VPS** or **Business Hosting** for full Laravel support
+- Check your hosting plan supports:
+  - PHP 8.1+ with required extensions
+  - Composer
+  - Node.js (for building frontend)
+  - SSH access
 
 ---
 
-## 📦 Step 2: Prepare Your Project Locally
+## Step 1: Organize Your Files Structure
 
-### 2.1 Build the Frontend
-
-```bash
-cd frontend
-npm install
-npm run build
+### Current Structure in File Manager:
+```
+public_html/
+├── backend/
+├── frontend/
+└── (other files)
 ```
 
-This creates a `dist` folder with production-ready files.
-
-### 2.2 Prepare Backend Files
-
-```bash
-cd backend
-composer install --no-dev --optimize-autoloader
+### Recommended Structure for Hostinger:
+```
+public_html/
+├── api/              (Backend Laravel files)
+├── (Frontend build files - dist folder)
+└── .htaccess        (Main .htaccess)
 ```
 
-### 2.3 Create Production .env File
+**Action Required:**
+1. In Hostinger File Manager, create a folder called `api` inside `public_html`
+2. Move all `backend` folder contents to `public_html/api`
+3. Keep `frontend` folder separate for now (we'll build it later)
 
-Create a `.env` file for production:
+---
+
+## Step 2: Create MySQL Database
+
+1. **Login to Hostinger hPanel**
+2. Go to **"Databases"** → **"MySQL Databases"**
+3. Click **"Create New Database"**
+4. Fill in:
+   - **Database Name**: `institut_db` (or your preferred name)
+   - **Database User**: Create a new user
+   - **Password**: Create a strong password
+5. **Note down these credentials:**
+   - Database Name: `u123456789_institut` (example)
+   - Database User: `u123456789_admin`
+   - Database Password: `your_password`
+   - Database Host: Usually `localhost` or `127.0.0.1`
+
+---
+
+## Step 3: Configure Backend (Laravel)
+
+### 3.1 Navigate to Backend Folder
+In File Manager, go to `public_html/api`
+
+### 3.2 Create `.env` File
+1. Look for `.env.example` file
+2. Copy it and rename to `.env`
+3. Edit `.env` file with these settings:
 
 ```env
 APP_NAME="Institut Paramédical Sidi Bel Abbès"
 APP_ENV=production
-APP_KEY=base64:YOUR_GENERATED_KEY_HERE
+APP_KEY=
 APP_DEBUG=false
 APP_URL=https://yourdomain.com
 
@@ -63,11 +81,11 @@ LOG_CHANNEL=stack
 LOG_LEVEL=error
 
 DB_CONNECTION=mysql
-DB_HOST=localhost
+DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=your_database_name
-DB_USERNAME=your_database_user
-DB_PASSWORD=your_database_password
+DB_DATABASE=u123456789_institut
+DB_USERNAME=u123456789_admin
+DB_PASSWORD=your_password
 
 BROADCAST_DRIVER=log
 CACHE_DRIVER=file
@@ -76,169 +94,190 @@ QUEUE_CONNECTION=sync
 SESSION_DRIVER=file
 SESSION_LIFETIME=120
 
-MEMCACHED_HOST=127.0.0.1
-
-REDIS_HOST=127.0.0.1
-REDIS_PASSWORD=null
-REDIS_PORT=6379
-
 MAIL_MAILER=smtp
 MAIL_HOST=smtp.hostinger.com
 MAIL_PORT=587
-MAIL_USERNAME=your_email_address
+MAIL_USERNAME=noreply@yourdomain.com
 MAIL_PASSWORD=your_email_password
 MAIL_ENCRYPTION=tls
 MAIL_FROM_ADDRESS=noreply@yourdomain.com
 MAIL_FROM_NAME="${APP_NAME}"
-
-VITE_API_URL=https://yourdomain.com/api
 ```
 
-### 2.4 Generate Application Key
+**Important:** Replace:
+- `yourdomain.com` with your actual domain
+- Database credentials with your Hostinger database credentials
+- `APP_KEY` will be generated in next step
 
-```bash
-cd backend
-php artisan key:generate
-```
+### 3.3 Generate Application Key
+You need to run this command. **SSH** or **Terminal** in Hostinger:
 
-Copy the generated key to your production `.env` file.
+**Option A: Using SSH (Recommended)**
+1. In hPanel, go to **"Advanced"** → **"SSH Access"**
+2. Enable SSH if not already enabled
+3. Connect via SSH:
+   ```bash
+   ssh u123456789@yourdomain.com
+   ```
+4. Navigate to backend:
+   ```bash
+   cd public_html/api
+   ```
+5. Generate key:
+   ```bash
+   php artisan key:generate
+   ```
 
----
+**Option B: Using Hostinger Terminal**
+1. In hPanel, go to **"Advanced"** → **"Terminal"**
+2. Navigate to backend:
+   ```bash
+   cd public_html/api
+   ```
+3. Generate key:
+   ```bash
+   php artisan key:generate
+   ```
 
-## 🗄️ Step 3: Set Up Database on Hostinger
-
-### 3.1 Create Database
-
-1. Log into Hostinger hPanel
-2. Go to **Databases** → **MySQL Databases**
-3. Click **Create New Database**
-4. Enter database name (e.g., `institut_db`)
-5. Create database user and password
-6. **Note down these credentials** - you'll need them for `.env`
-
-### 3.2 Import Database Schema
-
-**Option A: Using phpMyAdmin**
-1. Go to **Databases** → **phpMyAdmin**
-2. Select your database
-3. Click **Import** tab
-4. Upload your database SQL file (if you have one)
-
-**Option B: Using Command Line (if SSH available)**
-```bash
-mysql -u your_username -p your_database_name < database.sql
-```
-
-**Option C: Run Migrations via SSH**
-```bash
-cd /path/to/your/backend
-php artisan migrate --force
-php artisan db:seed
-```
-
----
-
-## 📤 Step 4: Upload Files to Hostinger
-
-### 4.1 File Structure on Hostinger
-
-Your domain's public folder structure should be:
-```
-public_html/
-├── api/              (Laravel backend - public folder contents)
-│   ├── index.php
-│   ├── .htaccess
-│   └── storage -> ../storage/app/public
-├── assets/           (Frontend build files)
-│   ├── index.html
-│   ├── assets/
-│   └── ...
-└── storage/          (Laravel storage - outside public_html)
-    └── app/
-        └── public/
-```
-
-### 4.2 Upload Backend Files
-
-**Using FTP/SFTP Client (FileZilla, WinSCP, etc.):**
-
-1. Connect to your Hostinger server:
-   - **Host**: `ftp.yourdomain.com` or IP address
-   - **Username**: Your FTP username
-   - **Password**: Your FTP password
-   - **Port**: 21 (FTP) or 22 (SFTP)
-
-2. Upload backend files:
-   - Navigate to `public_html/api/` (or create subdomain `api.yourdomain.com`)
-   - Upload contents of `backend/public/` folder
-   - Upload backend root files (but NOT `vendor`, `node_modules`, `.env`)
-
-3. Upload backend root (outside public_html):
-   - Create folder: `laravel/` (or `backend/`)
-   - Upload all backend files EXCEPT:
-     - `public/` folder (already uploaded)
-     - `node_modules/`
-     - `.git/`
-     - `.env` (create new one on server)
-
-**Using Hostinger File Manager:**
-1. Log into hPanel
-2. Go to **Files** → **File Manager**
-3. Navigate to `public_html`
-4. Upload files via drag-and-drop or upload button
-
-### 4.3 Upload Frontend Build Files
-
-1. Navigate to `public_html/` (or create subdomain)
-2. Upload ALL contents from `frontend/dist/` folder
-3. Make sure `index.html` is in the root
-
-### 4.4 Set Up Storage Symlink
+### 3.4 Set File Permissions
+Run these commands via SSH/Terminal:
 
 **Via SSH:**
 ```bash
-cd /home/username/public_html/api
+ssh u355260817@82.112.243.138 -p 65002
+cd public_html/api
+chmod -R 755 storage
+chmod -R 755 bootstrap/cache
+```
+
+**Or via Hostinger Terminal:**
+```bash
+cd public_html/api
+chmod -R 755 storage
+chmod -R 755 bootstrap/cache
+```
+
+**Or in File Manager:**
+- Right-click `storage` folder → **Permissions** → Set to `755`
+- Right-click `bootstrap/cache` folder → **Permissions** → Set to `755`
+
+### 3.5 Run Database Migrations
+**Via SSH:**
+```bash
+ssh u355260817@82.112.243.138 -p 65002
+cd public_html/api
+php artisan migrate --force
+php artisan db:seed --force
+```
+
+**Or via Hostinger Terminal:**
+```bash
+cd public_html/api
+php artisan migrate --force
+php artisan db:seed --force
+```
+
+### 3.6 Create Storage Link
+**Via SSH:**
+```bash
+ssh u355260817@82.112.243.138 -p 65002
+cd public_html/api
 php artisan storage:link
 ```
 
-**Via File Manager:**
-Create a symbolic link from `public_html/api/storage` to `laravel/storage/app/public`
-
----
-
-## ⚙️ Step 5: Configure Environment Variables
-
-### 5.1 Create .env File on Server
-
-1. Navigate to your Laravel root folder (outside public_html)
-2. Create `.env` file
-3. Copy content from Step 2.3
-4. Update with your actual values:
-   - Database credentials
-   - APP_URL (your domain)
-   - Mail settings
-   - APP_KEY (from Step 2.4)
-
-### 5.2 Set File Permissions
-
-**Via SSH:**
+**Or via Hostinger Terminal:**
 ```bash
-cd /path/to/laravel
-chmod -R 755 storage bootstrap/cache
-chown -R username:username storage bootstrap/cache
+cd public_html/api
+php artisan storage:link
 ```
 
-**Via File Manager:**
-- Right-click `storage` folder → **Change Permissions** → Set to `755`
-- Right-click `bootstrap/cache` → **Change Permissions** → Set to `755`
+### 3.7 Optimize Laravel
+**Via SSH:**
+```bash
+ssh u355260817@82.112.243.138 -p 65002
+cd public_html/api
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+**Or via Hostinger Terminal:**
+```bash
+cd public_html/api
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
 
 ---
 
-## 🔧 Step 6: Configure Web Server
+## Step 4: Build Frontend (React)
 
-### 6.1 Apache Configuration (.htaccess)
+### 4.1 Install Node.js Dependencies
+You need to build the frontend locally or use Hostinger's Node.js support:
 
-Create/update `.htaccess` in `public_html/api/`:
+**Option A: Build Locally (Recommended)**
+1. On your local computer:
+   ```bash
+   cd frontend
+   npm install
+   ```
+2. Create `.env` file in `frontend` folder:
+   ```env
+   VITE_API_URL=https://yourdomain.com/api
+   ```
+3. Build for production:
+   ```bash
+   npm run build
+   ```
+4. This creates a `dist` folder
+5. Upload the contents of `dist` folder to `public_html/`
+
+**Option B: Build on Hostinger (if Node.js is available)**
+1. Via SSH:
+   ```bash
+   cd public_html/frontend
+   npm install
+   ```
+2. Create `.env`:
+   ```env
+   VITE_API_URL=https://yourdomain.com/api
+   ```
+3. Build:
+   ```bash
+   npm run build
+   ```
+4. Move `dist` contents to `public_html/`:
+   ```bash
+   cp -r dist/* ../public_html/
+   ```
+
+---
+
+## Step 5: Configure .htaccess Files
+
+### 5.1 Main .htaccess (in public_html/)
+Create/edit `.htaccess` in `public_html/`:
+
+```apache
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Handle React Router (Frontend)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteRule . /index.html [L]
+
+    # API Proxy to Laravel
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteRule ^/api/(.*)$ /api/public/index.php [L]
+</IfModule>
+```
+
+### 5.2 Backend .htaccess (in public_html/api/public/)
+Ensure this `.htaccess` exists in `public_html/api/public/`:
 
 ```apache
 <IfModule mod_rewrite.c>
@@ -249,10 +288,10 @@ Create/update `.htaccess` in `public_html/api/`:
     RewriteEngine On
 
     # Handle Authorization Header
-    RewriteCond %{HTTP:Authorization} .
+    RewriteCond %{HTTP:Authorization .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-    # Redirect Trailing Slashes If Not A Folder
+    # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
@@ -264,310 +303,296 @@ Create/update `.htaccess` in `public_html/api/`:
 </IfModule>
 ```
 
-### 6.2 Update Laravel Paths
-
-Edit `public_html/api/index.php`:
-
-```php
-require __DIR__.'/../../laravel/vendor/autoload.php';
-$app = require_once __DIR__.'/../../laravel/bootstrap/app.php';
-```
-
-Update paths based on your actual folder structure.
-
-### 6.3 Configure Frontend API URL
-
-Update `frontend/src/main.jsx` or build with correct API URL:
-
-```javascript
-axios.defaults.baseURL = 'https://yourdomain.com/api';
-```
-
-Rebuild frontend:
-```bash
-cd frontend
-npm run build
-```
-
-Upload new build files.
-
 ---
 
-## 🌐 Step 7: Set Up Domain/Subdomain
+## Step 6: Configure Laravel Public Folder
 
-### Option A: Main Domain for Frontend, Subdomain for API
+**Important:** Laravel serves from `public` folder. For Hostinger, you have two options:
 
-1. **Frontend**: `yourdomain.com` → points to `public_html/`
-2. **API**: `api.yourdomain.com` → points to `public_html/api/`
-
-**In Hostinger hPanel:**
-1. Go to **Domains** → **Subdomains**
-2. Create subdomain: `api`
-3. Point to: `public_html/api`
-
-### Option B: Subdomain for Frontend, Main Domain for API
-
-1. **Frontend**: `app.yourdomain.com` → points to `public_html/app/`
-2. **API**: `yourdomain.com/api` → points to `public_html/api/`
-
----
-
-## 🔒 Step 8: Configure CORS (If Needed)
-
-Update `backend/config/cors.php`:
-
-```php
-'paths' => ['api/*', 'sanctum/csrf-cookie'],
-'allowed_methods' => ['*'],
-'allowed_origins' => ['https://yourdomain.com'],
-'allowed_origins_patterns' => [],
-'allowed_headers' => ['*'],
-'exposed_headers' => [],
-'max_age' => 0,
-'supports_credentials' => true,
-```
-
----
-
-## ✅ Step 9: Final Configuration
-
-### 9.1 Clear Cache
-
-**Via SSH:**
-```bash
-cd /path/to/laravel
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-php artisan optimize
-```
-
-### 9.2 Run Migrations
-
-```bash
-php artisan migrate --force
-php artisan db:seed
-```
-
-### 9.3 Test API Endpoint
-
-Visit: `https://yourdomain.com/api/public/filieres`
-
-Should return JSON data.
-
----
-
-## 🧪 Step 10: Testing
-
-### 10.1 Test Frontend
-1. Visit `https://yourdomain.com`
-2. Check if homepage loads
-3. Test navigation
-4. Check if API calls work (open browser console)
-
-### 10.2 Test Backend API
-1. Visit `https://yourdomain.com/api/public/filieres`
-2. Should see JSON response
-3. Test login endpoint
-
-### 10.3 Test File Uploads
-1. Log in as admin
-2. Try uploading a note
-3. Check if files are stored correctly
-
----
-
-## 🔧 Troubleshooting
-
-### Issue: 500 Internal Server Error
-
-**Solutions:**
-1. Check `.env` file exists and is configured correctly
-2. Check file permissions:
-   ```bash
-   chmod -R 755 storage bootstrap/cache
+### Option A: Use Subdomain (RECOMMENDED - Easier)
+1. Create subdomain `api.yourdomain.com` in Hostinger
+2. Point subdomain to `public_html/api/public`
+3. Update frontend `.env`:
+   ```env
+   VITE_API_URL=https://api.yourdomain.com
    ```
-3. Check Laravel logs: `storage/logs/laravel.log`
-4. Enable debug temporarily: `APP_DEBUG=true` in `.env`
+4. Rebuild frontend with new API URL
 
-### Issue: API Not Found (404)
-
-**Solutions:**
-1. Check `.htaccess` file exists in `public_html/api/`
-2. Verify mod_rewrite is enabled
-3. Check API routes: `php artisan route:list`
-
-### Issue: CORS Errors
-
-**Solutions:**
-1. Update `config/cors.php` with correct origins
-2. Clear config cache: `php artisan config:clear`
-3. Check frontend API URL matches backend domain
-
-### Issue: Database Connection Failed
-
-**Solutions:**
-1. Verify database credentials in `.env`
-2. Check database host (might be `localhost` or specific IP)
-3. Ensure database user has proper permissions
-4. Test connection via phpMyAdmin
-
-### Issue: Storage Files Not Accessible
-
-**Solutions:**
-1. Create storage symlink: `php artisan storage:link`
-2. Check `storage/app/public` permissions
-3. Verify symlink path is correct
+### Option B: Use /api Path (Current Setup)
+1. Keep Laravel in `public_html/api/`
+2. Ensure `public_html/api/public/index.php` exists
+3. Update `.htaccess` to route `/api/*` to Laravel (already configured in Step 5)
+4. Update `public_html/api/public/index.php` if needed:
+   ```php
+   require __DIR__.'/../../vendor/autoload.php';
+   $app = require_once __DIR__.'/../../bootstrap/app.php';
+   ```
 
 ---
 
-## 📝 Step 11: SSL Certificate (HTTPS)
+## Step 7: Update Frontend API URL
 
-### Enable SSL in Hostinger:
+After building frontend, ensure the API URL is correct:
 
-1. Go to **SSL** in hPanel
-2. Click **Install SSL Certificate**
-3. Select **Let's Encrypt** (free)
-4. Enable **Force HTTPS Redirect**
+1. In `public_html/index.html` (or your built files)
+2. Check that API calls point to: `https://yourdomain.com/api`
 
-### Update .env:
+Or set environment variable before building:
 ```env
-APP_URL=https://yourdomain.com
+VITE_API_URL=https://yourdomain.com/api
 ```
 
 ---
 
-## 🔄 Step 12: Automated Deployment (Optional)
+## Step 8: Test Your Deployment
 
-### Using Git (if SSH available):
+### 8.1 Test Frontend
+1. Visit: `https://yourdomain.com`
+2. Should see the home page
+
+### 8.2 Test Backend API
+1. Visit: `https://yourdomain.com/api/public/filieres`
+2. Should return JSON data
+
+### 8.3 Test Login
+1. Go to: `https://yourdomain.com/login`
+2. Try logging in with:
+   - **Admin**: `admin@institut-paramedical-sba.dz` / `admin123`
+   - **Student**: `ahmed.benali@student.institut.dz` / `student123`
+
+---
+
+## Step 9: Alternative Setup (Using Subdomain for API)
+
+**This is the EASIEST approach for Hostinger:**
+
+### 9.1 Create API Subdomain
+1. In hPanel → **"Domains"** → **"Subdomains"**
+2. Create subdomain: `api`
+3. Point to: `public_html/api/public`
+
+### 9.2 Update Frontend API URL
+1. Edit `frontend/.env`:
+   ```env
+   VITE_API_URL=https://api.yourdomain.com
+   ```
+2. Rebuild frontend:
+   ```bash
+   npm run build
+   ```
+3. Upload `dist` contents to `public_html/`
+
+### 9.3 Update Laravel .env
+```env
+APP_URL=https://api.yourdomain.com
+```
+
+### 9.4 Main Site .htaccess (Simpler)
+```apache
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    
+    # Handle React Router
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /index.html [L]
+</IfModule>
+```
+
+---
+
+## Step 10: Fix Common Issues
+
+### Issue 1: 500 Internal Server Error
+**Solution:**
+1. Check `.env` file exists and is configured correctly
+2. Check file permissions (storage, bootstrap/cache should be 755)
+3. Check error logs in `public_html/api/storage/logs/laravel.log`
+
+### Issue 2: API Not Found (404)
+**Solution:**
+1. Verify `.htaccess` files are correct
+2. Check that Laravel routes are cached: `php artisan route:cache`
+3. Ensure `public_html/api/public/index.php` exists
+
+### Issue 3: CORS Errors
+**Solution:**
+1. Check `public_html/api/config/cors.php`
+2. Set allowed origins to your domain
+3. Clear config cache: `php artisan config:clear`
+
+### Issue 4: Database Connection Failed
+**Solution:**
+1. Verify database credentials in `.env`
+2. Check database host (might be `localhost` instead of `127.0.0.1`)
+3. Ensure database user has proper permissions
+
+### Issue 5: Storage Files Not Accessible
+**Solution:**
+1. Run: `php artisan storage:link`
+2. Check permissions on `storage` folder
+3. Verify symlink exists: `public_html/storage` → `public_html/api/storage/app/public`
+
+---
+
+## Step 11: Security Checklist
+
+- [ ] Change `APP_DEBUG=false` in `.env`
+- [ ] Set strong `APP_KEY`
+- [ ] Change default admin password
+- [ ] Set proper file permissions (755 for folders, 644 for files)
+- [ ] Enable HTTPS/SSL certificate
+- [ ] Hide `.env` file from public access
+- [ ] Set up regular database backups
+
+---
+
+## Step 12: Set Up Cron Jobs (Optional)
+
+For scheduled tasks, add to Hostinger Cron Jobs:
+
+1. In hPanel, go to **"Advanced"** → **"Cron Jobs"**
+2. Add new cron:
+   ```
+   * * * * * cd /home/u123456789/public_html/api && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+---
+
+## Step 13: Enable SSL Certificate
+
+1. In hPanel, go to **"SSL"**
+2. Enable **"Free SSL"** (Let's Encrypt)
+3. Wait for activation
+4. Update `.env`: `APP_URL=https://yourdomain.com`
+
+---
+
+## Quick Reference Commands
 
 ```bash
-# On server
-cd /path/to/laravel
-git pull origin main
-composer install --no-dev --optimize-autoloader
-php artisan migrate --force
-php artisan optimize
-```
+# Navigate to backend
+cd public_html/api
 
-### Using GitHub Actions:
-
-Create `.github/workflows/deploy.yml`:
-
-```yaml
-name: Deploy to Hostinger
-
-on:
-  push:
-    branches: [ main ]
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      
-      - name: Deploy via FTP
-        uses: SamKirkland/FTP-Deploy-Action@4.0.0
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./
-```
-
----
-
-## 📊 Step 13: Performance Optimization
-
-### 13.1 Enable Caching
-
-```bash
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-```
-
-### 13.2 Optimize Autoloader
-
-```bash
-composer install --optimize-autoloader --no-dev
-```
-
-### 13.3 Frontend Optimization
-
-- Minify CSS/JS (already done by Vite build)
-- Enable Gzip compression (via .htaccess)
-- Use CDN for static assets (optional)
-
----
-
-## 🔐 Step 14: Security Checklist
-
-- [ ] `APP_DEBUG=false` in production
-- [ ] Strong `APP_KEY` generated
-- [ ] Database credentials secure
-- [ ] File permissions set correctly (755 for folders, 644 for files)
-- [ ] `.env` file not accessible via web
-- [ ] SSL certificate installed
-- [ ] Regular backups configured
-- [ ] Strong admin password set
-
----
-
-## 📞 Support
-
-If you encounter issues:
-
-1. **Check Laravel Logs**: `storage/logs/laravel.log`
-2. **Check Hostinger Error Logs**: hPanel → **Advanced** → **Error Log**
-3. **Contact Hostinger Support**: Available 24/7 via chat
-4. **Check Laravel Documentation**: https://laravel.com/docs
-
----
-
-## 🎉 Success!
-
-Your application should now be live at:
-- **Frontend**: `https://yourdomain.com`
-- **API**: `https://yourdomain.com/api` or `https://api.yourdomain.com`
-
-**Next Steps:**
-1. Test all functionality
-2. Set up regular backups
-3. Monitor error logs
-4. Configure email notifications
-5. Set up monitoring (optional)
-
----
-
-## 📋 Quick Reference Commands
-
-```bash
-# Clear all caches
-php artisan optimize:clear
-
-# Cache everything
-php artisan optimize
+# Generate app key
+php artisan key:generate
 
 # Run migrations
 php artisan migrate --force
 
 # Seed database
-php artisan db:seed
+php artisan db:seed --force
 
-# Create storage link
-php artisan storage:link
+# Clear cache
+php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
 
-# Check routes
-php artisan route:list
+# Optimize
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
 
-# Check configuration
-php artisan config:show
+# Set permissions
+chmod -R 755 storage bootstrap/cache
 ```
 
 ---
 
-**Last Updated**: December 2024
-**For**: Institut Paramédical Sidi Bel Abbès Website
+## File Structure After Deployment
+
+```
+public_html/
+├── .htaccess                    (Main routing)
+├── index.html                   (React app entry)
+├── assets/                      (React build assets)
+├── api/                         (Laravel backend)
+│   ├── app/
+│   ├── bootstrap/
+│   ├── config/
+│   ├── database/
+│   ├── public/
+│   │   ├── index.php
+│   │   └── .htaccess
+│   ├── resources/
+│   ├── routes/
+│   ├── storage/
+│   ├── vendor/
+│   ├── .env
+│   └── composer.json
+└── storage/                     (Symlink to api/storage/app/public)
+```
+
+---
+
+## Support & Troubleshooting
+
+### Check Laravel Logs
+```bash
+tail -f public_html/api/storage/logs/laravel.log
+```
+
+### Check PHP Version
+Hostinger should have PHP 8.1+:
+```bash
+php -v
+```
+
+### Check Composer
+```bash
+composer --version
+```
+
+### Test Database Connection
+```bash
+cd public_html/api
+php artisan tinker
+>>> DB::connection()->getPdo();
+```
+
+---
+
+## 📝 Summary: What You Need to Do Next
+
+Since you've already uploaded files, here's your action checklist:
+
+### ✅ Immediate Actions:
+1. **Create MySQL Database** in Hostinger hPanel
+2. **Create `.env` file** in `public_html/api/` folder
+3. **Set database credentials** in `.env`
+4. **Run via SSH/Terminal:**
+   ```bash
+   cd public_html/api
+   php artisan key:generate
+   php artisan migrate --force
+   php artisan db:seed --force
+   php artisan storage:link
+   chmod -R 755 storage bootstrap/cache
+   ```
+5. **Build frontend locally** and upload `dist` folder contents to `public_html/`
+6. **Create/update `.htaccess`** files
+7. **Test your site**
+
+### 🎯 Recommended: Use Subdomain
+- Create `api.yourdomain.com` subdomain
+- Point it to `public_html/api/public`
+- Update frontend API URL to `https://api.yourdomain.com`
+- Much simpler routing!
+
+---
+
+## Next Steps After Deployment
+
+1. ✅ Test all functionality
+2. ✅ Change default passwords
+3. ✅ Set up email configuration
+4. ✅ Configure backups
+5. ✅ Monitor error logs
+6. ✅ Set up monitoring (optional)
+
+---
+
+**Need Help?** Check Hostinger's documentation or contact their support for PHP/MySQL configuration assistance.
 

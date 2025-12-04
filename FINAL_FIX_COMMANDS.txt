@@ -1,0 +1,52 @@
+# FINAL FIX - Remove apiPrefix and Test
+
+# Step 1: Check current routes (for reference)
+cd ~/domains/infspsb.com/public_html/api
+php artisan route:list | grep announcements
+
+# Step 2: Remove apiPrefix from Laravel
+cd ~/domains/infspsb.com/public_html/api
+
+# Edit bootstrap/app.php - comment out apiPrefix line
+# The file should have this change:
+# FROM: apiPrefix: 'api',
+# TO:   // apiPrefix: 'api',  // Removed - URL already has /api/
+
+# Use this command to make the change:
+sed -i.bak "s/        apiPrefix: 'api',/        \/\/ apiPrefix: 'api', \/\/ Removed/" bootstrap/app.php
+
+# Step 3: Verify the change
+grep -A2 -B2 "apiPrefix" bootstrap/app.php
+
+# Step 4: Fix .htaccess (should already be correct)
+cd ~/domains/infspsb.com/public_html
+cat > .htaccess << 'HTEOF'
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Route /api/* requests to Laravel
+    RewriteCond %{REQUEST_URI} ^/api
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^api/(.*)$ api/public/index.php/$1 [L,QSA]
+
+    # Handle React Router (Frontend)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/api
+    RewriteRule . /index.html [L]
+</IfModule>
+HTEOF
+
+# Step 5: Clear Laravel cache
+cd ~/domains/infspsb.com/public_html/api
+php artisan config:clear
+php artisan route:clear
+php artisan cache:clear
+
+# Step 6: Test the API
+curl https://infspsb.com/api/public/announcements
+
+# Should return JSON!
+
